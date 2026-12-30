@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CueCard — Scientific Wallpaper Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Editorial Serif, Swiss Neo-Grotesk, and Archival Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0C0D0E',
+              panel: '#131517',
+              border: '#23262A',
+              hover: '#1C1F23',
+              muted: '#8B929A',
+              text: '#EAECEF',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars for the studio sidebar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2E33;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3A4047;
+    }
+    /* Hide native color input chrome for crisp circular/rounded swatches */
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+    }
+    /* Subtle range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #23262A;
+      height: 4px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #EAECEF;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    /* Stage dot grid backdrop */
+    .stage-bg {
+      background-color: #090A0B;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-studio-text font-sans antialiased h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- Top Studio Header -->
+  <header class="h-14 border-b border-studio-border bg-studio-panel px-4 sm:px-6 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-7 h-7 rounded-lg bg-[#0F2429] border border-[#2D5660] flex items-center justify-center shadow-inner">
+        <div class="w-2.5 h-2.5 rounded-full bg-[#E5A93C]"></div>
+      </div>
+      <div>
+        <h1 class="text-sm font-medium tracking-tight text-studio-text leading-none">CueCard</h1>
+        <p class="text-[11px] text-studio-muted mt-0.5 leading-none">Scientific Wallpaper Studio</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <span id="resolutionBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-studio-bg border border-studio-border text-[11px] font-mono text-studio-muted">
+        1920 × 1080
+      </span>
+      <button id="copyCssBtn" class="px-3 py-1.5 rounded-lg bg-studio-hover hover:bg-[#25292E] border border-studio-border text-xs font-medium text-studio-text transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-studio-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+        </svg>
+        <span id="copyCssLabel">Copy CSS</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Control Sidebar -->
+    <aside class="w-full lg:w-[340px] xl:w-[360px] border-b lg:border-b-0 lg:border-r border-studio-border bg-studio-panel flex flex-col shrink-0 max-h-[45vh] lg:max-h-full">
+      
+      <!-- Tab Navigation -->
+      <nav class="flex border-b border-studio-border px-2 pt-2 gap-1 shrink-0" role="tablist">
+        <button data-tab="palette" class="tab-btn flex-1 py-2 text-xs font-medium rounded-t-lg border-b-2 border-studio-text text-studio-text transition-colors">
+          Palette
+        </button>
+        <button data-tab="text" class="tab-btn flex-1 py-2 text-xs font-medium rounded-t-lg border-b-2 border-transparent text-studio-muted hover:text-studio-text transition-colors">
+          Text & Type
+        </button>
+        <button data-tab="format" class="tab-btn flex-1 py-2 text-xs font-medium rounded-t-lg border-b-2 border-transparent text-studio-muted hover:text-studio-text transition-colors">
+          Format
+        </button>
+      </nav>
+
+      <!-- Scrollable Tab Content -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 select-text">
+
+        <!-- TAB 1: PALETTE -->
+        <section id="tab-palette" class="tab-panel space-y-5">
+          <div>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted mb-2.5">
+              Research-Backed Presets
+            </label>
+            <div id="presetList" class="grid grid-cols-1 gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Scientific Rationale Card -->
+          <div class="p-3 rounded-xl bg-studio-bg border border-studio-border space-y-1">
+            <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/90">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+              </svg>
+              <span>Scientific Rationale</span>
+            </div>
+            <p id="paletteRationale" class="text-xs text-studio-muted leading-relaxed">
+              Low-saturation slate-teal avoids OLED halation and aligns with photopic vision comfort.
+            </p>
+          </div>
+
+          <!-- Gradient Style Toggle -->
+          <div>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted mb-2">
+              Gradient Style
+            </label>
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-studio-bg border border-studio-border">
+              <button data-gradient="radial" class="grad-btn py-1.5 text-[11px] font-medium rounded-lg bg-studio-hover text-studio-text transition-colors">
+                Radial
+              </button>
+              <button data-gradient="linear" class="grad-btn py-1.5 text-[11px] font-medium rounded-lg text-studio-muted hover:text-studio-text transition-colors">
+                Linear
+              </button>
+              <button data-gradient="solid" class="grad-btn py-1.5 text-[11px] font-medium rounded-lg text-studio-muted hover:text-studio-text transition-colors">
+                Solid
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Hex Controls -->
+          <div class="space-y-3">
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted">
+              Custom Hex Controls
+            </label>
+            <div id="colorPickers" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: TEXT & TYPOGRAPHY -->
+        <section id="tab-text" class="tab-panel hidden space-y-5">
+          <!-- Typography Style Selector -->
+          <div>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted mb-2">
+              Typography Style
+            </label>
+            <div class="grid grid-cols-1 gap-2">
+              <button data-font="editorial" class="font-btn p-3 rounded-xl border border-studio-text/40 bg-studio-hover text-left transition-all">
+                <div class="text-sm font-serif text-studio-text">Editorial Serif</div>
+                <div class="text-[11px] text-studio-muted mt-0.5">Playfair Display + tracked sans eyebrow</div>
+              </button>
+              <button data-font="swiss" class="font-btn p-3 rounded-xl border border-studio-border bg-studio-bg hover:bg-studio-hover text-left transition-all">
+                <div class="text-sm font-sans font-medium tracking-tight text-studio-text">Swiss Neo-Grotesk</div>
+                <div class="text-[11px] text-studio-muted mt-0.5">Ultra-clean Inter geometric minimalism</div>
+              </button>
+              <button data-font="mono" class="font-btn p-3 rounded-xl border border-studio-border bg-studio-bg hover:bg-studio-hover text-left transition-all">
+                <div class="text-sm font-mono text-studio-text">Archival Mono</div>
+                <div class="text-[11px] text-studio-muted mt-0.5">JetBrains Mono cinema cue-sheet aesthetic</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Alignment Toggle -->
+          <div>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted mb-2">
+              Layout Alignment
+            </label>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-studio-bg border border-studio-border">
+              <button data-align="center" class="align-btn py-1.5 text-xs font-medium rounded-lg bg-studio-hover text-studio-text transition-colors">
+                Center
+              </button>
+              <button data-align="left" class="align-btn py-1.5 text-xs font-medium rounded-lg text-studio-muted hover:text-studio-text transition-colors">
+                Left Editorial
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Text Fields -->
+          <div class="space-y-3.5">
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted">
+              Cue Card Copy
+            </label>
+
+            <div>
+              <label for="inputEyebrow" class="block text-[11px] text-studio-muted mb-1">Eyebrow</label>
+              <input id="inputEyebrow" type="text" class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-muted transition-colors" />
+            </div>
+
+            <div>
+              <label for="inputHeadline" class="block text-[11px] text-studio-muted mb-1">Headline</label>
+              <input id="inputHeadline" type="text" class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-muted transition-colors" />
+            </div>
+
+            <div>
+              <label for="inputRule" class="block text-[11px] text-studio-muted mb-1">Rule / Tagline</label>
+              <input id="inputRule" type="text" class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-muted transition-colors" />
+            </div>
+
+            <div>
+              <label for="inputSubcopy" class="block text-[11px] text-studio-muted mb-1">Subcopy</label>
+              <textarea id="inputSubcopy" rows="2" class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-muted transition-colors resize-none"></textarea>
+            </div>
+
+            <div>
+              <label for="inputStamp" class="block text-[11px] text-studio-muted mb-1">Corner Stamp</label>
+              <input id="inputStamp" type="text" class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-studio-text focus:outline-none focus:border-studio-muted transition-colors" />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: FORMAT & TEXTURE -->
+        <section id="tab-format" class="tab-panel hidden space-y-5">
+          <div>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-studio-muted mb-2.5">
+              Device & Aspect Ratio
+            </label>
+            <div id="aspectList" class="grid grid-cols-1 gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-studio-bg border border-studio-border space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="grainRange" class="text-xs font-medium text-studio-text">Film Grain Texture</label>
+              <span id="grainValue" class="text-[11px] font-mono text-studio-muted">1.5%</span>
+            </div>
+            <input id="grainRange" type="range" min="0" max="3" step="0.5" value="1.5" class="w-full" />
+            <p class="text-[11px] text-studio-muted leading-relaxed">
+              Subtle analog grain prevents color banding on 8-bit displays and keeps app icons crisp.
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- Right Live Preview Stage -->
+    <main class="flex-1 flex flex-col stage-bg overflow-hidden relative">
+      
+      <!-- Responsive SVG Preview Container -->
+      <div class="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-10 overflow-hidden">
+        <div id="previewWrapper" class="relative w-full h-full flex items-center justify-center">
+          <div id="svgContainer" class="shadow-2xl shadow-black/70 rounded-lg overflow-hidden ring-1 ring-white/10 transition-all duration-300 flex items-center justify-center max-w-full max-h-full">
+            <!-- Inline SVG generated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Action Bar -->
+      <footer class="border-t border-studio-border bg-studio-panel/95 backdrop-blur px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        
+        <!-- Left Toggles -->
+        <div class="flex items-center gap-2">
+          <button id="toggleSafeZone" class="px-3 py-1.5 rounded-lg border border-studio-border bg-studio-bg hover:bg-studio-hover text-xs font-medium text-studio-muted hover:text-studio-text transition-colors flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+            </svg>
+            <span>Safe Zone</span>
+          </button>
+
+          <button id="toggleGrain" class="px-3 py-1.5 rounded-lg border border-studio-text/30 bg-studio-hover text-xs font-medium text-studio-text transition-colors flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"></path>
+            </svg>
+            <span>Film Grain</span>
+          </button>
+        </div>
+
+        <!-- Right Export Actions -->
+        <div class="flex items-center gap-2">
+          <button id="downloadSvgBtn" class="px-3 py-1.5 rounded-lg border border-studio-border bg-studio-bg hover:bg-studio-hover text-xs font-medium text-studio-text transition-colors">
+            SVG
+          </button>
+          <button id="downloadJpgBtn" class="px-3 py-1.5 rounded-lg border border-studio-border bg-studio-bg hover:bg-studio-hover text-xs font-medium text-studio-text transition-colors">
+            JPEG
+          </button>
+          <button id="downloadPngBtn" class="px-4 py-1.5 rounded-lg bg-studio-text hover:bg-white text-studio-bg text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span>Download PNG</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-studio-text text-studio-bg text-xs font-medium shadow-xl opacity-0 translate-y-2 transition-all duration-200 z-50">
+        Copied to clipboard
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA: Scientifically Backed Palettes & Aspect Ratio Presets
+    // =========================================================================
+    const PALETTES = [
+      {
+        id: 'post-credits-teal',
+        name: 'Post-Credits Teal',
+        rationale: 'Low-saturation slate-teal avoids OLED halation and aligns with photopic vision comfort.',
+        base: '#0F2429',
+        centerGlow: '#16333A',
+        edge: '#091619',
+        text: '#F4EFE6',
+        accent: '#E5A93C',
+        eyebrow: '#9FB8BE',
+        rule: '#2D5660',
+        stamp: '#6F9098',
+      },
+      {
+        id: 'biophilic-sage',
+        name: 'Biophilic Sage',
+        rationale: 'Muted green tones reduce cognitive fatigue and support attentional restoration (Attention Restoration Theory).',
+        base: '#14221B',
+        centerGlow: '#1D3328',
+        edge: '#0B1410',
+        text: '#EDF2EC',
+        accent: '#A3C9A8',
+        eyebrow: '#97B09E',
+        rule: '#2E4C3C',
+        stamp: '#698574',
+      },
+      {
+        id: 'circadian-dusk',
+        name: 'Circadian Dusk',
+        rationale: 'Warm-shifted low-blue spectrum minimizes melatonin suppression during evening wind-down.',
+        base: '#1B1622',
+        centerGlow: '#282033',
+        edge: '#100D14',
+        text: '#F2E9E4',
+        accent: '#E09F7D',
+        eyebrow: '#B0A0B8',
+        rule: '#413452',
+        stamp: '#7E6E8A',
+      },
+      {
+        id: 'warm-archival-stone',
+        name: 'Warm Archival Stone',
+        rationale: 'Warm neutral grays mimic natural paper, lowering contrast glare during long focus sessions.',
+        base: '#23201E',
+        centerGlow: '#332E2A',
+        edge: '#141210',
+        text: '#F5F0E6',
+        accent: '#C8A97E',
+        eyebrow: '#B5ABA0',
+        rule: '#4A433C',
+        stamp: '#857B70',
+      },
+      {
+        id: 'deep-abyssal-navy',
+        name: 'Deep Abyssal Navy',
+        rationale: 'Desaturated navy promotes calm autonomic arousal and clear figure-ground icon separation.',
+        base: '#0E1726',
+        centerGlow: '#16243B',
+        edge: '#080D16',
+        text: '#E8EEF5',
+        accent: '#7DA2D6',
+        eyebrow: '#95A9C4',
+        rule: '#283C5E',
+        stamp: '#647999',
+      },
+    ];
+
+    const ASPECT_PRESETS = [
+      { id: 'fhd', name: 'Desktop FHD', width: 1920, height: 1080, label: '16:9' },
+      { id: '4k', name: 'Desktop 4K', width: 3840, height: 2160, label: '16:9' },
+      { id: 'ultrawide', name: 'Ultrawide', width: 3440, height: 1440, label: '21:9' },
+      { id: 'mobile', name: 'Mobile / Phone', width: 1080, height: 1920, label: '9:16' },
+      { id: 'square', name: 'Tablet / Square', width: 2048, height: 2048, label: '1:1' },
+    ];
+
+    const COLOR_FIELDS = [
+      { key: 'base', label: 'Background Base' },
+      { key: 'centerGlow', label: 'Center Glow' },
+      { key: 'edge', label: 'Edge Vignette' },
+      { key: 'text', label: 'Primary Text' },
+      { key: 'accent', label: 'Accent Color' },
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      paletteId: 'post-credits-teal',
+      colors: { ...PALETTES[0] },
+      gradientMode: 'radial', // 'radial' | 'linear' | 'solid'
+      fontStyle: 'editorial', // 'editorial' | 'swiss' | 'mono'
+      align: 'center', // 'center' | 'left'
+      aspect: ASPECT_PRESETS[0],
+      showSafeZone: false,
+      grainOpacity: 1.5, // 0 to 3
+      lastNonZeroGrain: 1.5,
+      text: {
+        eyebrow: 'BLOCK CLOSED  •  EARNED SCREENING',
+        headline: 'POST-CREDITS',
+        rule: '1-line patch shipped. Friction cleared.',
+        subcopy: "Cinema is unlocked. No open work windows until tomorrow's first frame.",
+        stamp: 'REEL 01  //  EVENING REWARD',
+      },
+    };
+
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function wrapTextLines(text, maxChars) {
+      const words = text.trim().split(/\s+/);
+      if (!words[0]) return [];
+      const lines = [];
+      let current = words[0];
+      for (let i = 1; i < words.length; i++) {
+        if ((current + ' ' + words[i]).length <= maxChars) {
+          current += ' ' + words[i];
+        } else {
+          lines.push(current);
+          current = words[i];
+        }
+      }
+      lines.push(current);
+      return lines;
+    }
+
+    function isValidHex(hex) {
+      return /^#([0-9A-Fa-f]{6})$/.test(hex);
+    }
+
+    // Derive subtle secondary UI tones from primary text and base
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      return {
+        r: parseInt(clean.substring(0, 2), 16),
+        g: parseInt(clean.substring(2, 4), 16),
+        b: parseInt(clean.substring(4, 6), 16),
+      };
+    }
+
+    // =========================================================================
+    // SVG GENERATOR (Exact native resolution, used for preview + SVG/PNG/JPEG)
+    // =========================================================================
+    function generateWallpaperSVG({ includeSafeZone = false } = {}) {
+      const { width: w, height: h } = state.aspect;
+      const isPortrait = h > w;
+      const isSquare = h === w;
+      const scale = Math.min(w, h) / 1080;
+
+      const c = state.colors;
+      const marginX = w * 0.18;
+      const marginY = h * 0.18;
+      const safeW = w - marginX * 2;
+      const safeH = h - marginY * 2;
+
+      const isLeft = state.align === 'left';
+      const anchorX = isLeft ? marginX : w / 2;
+      const textAnchor = isLeft ? 'start' : 'middle';
+
+      // Font stacks matching the selected trend-forward style
+      let headlineFont = "'Playfair Display', Georgia, serif";
+      let eyebrowFont = "'Inter', system-ui, sans-serif";
+      let bodyFont = "'Inter', system-ui, sans-serif";
+      let stampFont = "'JetBrains Mono', monospace";
+      let headlineTracking = 0.04;
+      let headlineWeight = '500';
+
+      if (state.fontStyle === 'swiss') {
+        headlineFont = "'Inter', system-ui, sans-serif";
+        eyebrowFont = "'Inter', system-ui, sans-serif";
+        bodyFont = "'Inter', system-ui, sans-serif";
+        stampFont = "'Inter', system-ui, sans-serif";
+        headlineTracking = -0.03;
+        headlineWeight = '600';
+      } else if (state.fontStyle === 'mono') {
+        headlineFont = "'JetBrains Mono', monospace";
+        eyebrowFont = "'JetBrains Mono', monospace";
+        bodyFont = "'JetBrains Mono', monospace";
+        stampFont = "'JetBrains Mono', monospace";
+        headlineTracking = 0.02;
+        headlineWeight = '500';
+      }
+
+      // Responsive typography sizing based on aspect ratio
+      const headlineSize = Math.round((isPortrait ? 78 : isSquare ? 88 : 96) * scale);
+      const eyebrowSize = Math.round(18 * scale);
+      const ruleTextSize = Math.round(22 * scale);
+      const subcopySize = Math.round(24 * scale);
+      const stampSize = Math.round(16 * scale);
+
+      const centerY = h / 2;
+      const eyebrowY = centerY - 108 * scale;
+      const headlineY = centerY - 16 * scale;
+      const ruleLineY = centerY + 34 * scale;
+      const ruleTextY = centerY + 76 * scale;
+      const subcopyStartY = centerY + 126 * scale;
+
+      const ruleWidth = isPortrait ? safeW * 0.72 : Math.min(safeW * 0.56, 680 * scale);
+      const ruleX1 = isLeft ? marginX : (w - ruleWidth) / 2;
+      const ruleX2 = ruleX1 + ruleWidth;
+
+      const maxSubChars = isPortrait ? 34 : isSquare ? 42 : 58;
+      const subLines = wrapTextLines(state.text.subcopy, maxSubChars);
+      const subcopySvg = subLines
+        .map(
+          (line, idx) =>
+            `<tspan x="${anchorX}" dy="${idx === 0 ? 0 : Math.round(34 * scale)}">${escapeXml(line)}</tspan>`
+        )
+        .join('');
+
+      // Background Fill / Gradient definition
+      let bgDef = '';
+      let bgFill = c.base;
+      if (state.gradientMode === 'radial') {
+        bgDef = `
+    <radialGradient id="bgGrad" cx="50%" cy="48%" r="65%" fx="50%" fy="48%">
+      <stop offset="0%" stop-color="${c.centerGlow}" />
+      <stop offset="52%" stop-color="${c.base}" />
+      <stop offset="100%" stop-color="${c.edge}" />
+    </radialGradient>`;
+        bgFill = 'url(#bgGrad)';
+      } else if (state.gradientMode === 'linear') {
+        bgDef = `
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${c.centerGlow}" />
+      <stop offset="55%" stop-color="${c.base}" />
+      <stop offset="100%" stop-color="${c.edge}" />
+    </linearGradient>`;
+        bgFill = 'url(#bgGrad)';
+      }
+
+      // Film Grain overlay filter
+      const grainAlpha = (state.grainOpacity / 100).toFixed(3);
+      const grainSvg =
+        state.grainOpacity > 0
+          ? `
+    <filter id="filmGrain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>`
+          : '';
+      const grainRect =
+        state.grainOpacity > 0
+          ? `<rect width="${w}" height="${h}" filter="url(#filmGrain)" opacity="${grainAlpha}" style="mix-blend-mode: overlay;" />`
+          : '';
+
+      // Optional Icon-Safe Zone (outer 18% margin guide)
+      const safeZoneSvg = includeSafeZone
+        ? `
+  <g id="safe-zone-guide" pointer-events="none">
+    <rect x="${marginX}" y="${marginY}" width="${safeW}" height="${safeH}" fill="none" stroke="${c.accent}" stroke-width="${Math.max(2, Math.round(2 * scale))}" stroke-dasharray="${Math.round(12 * scale)} ${Math.round(8 * scale)}" opacity="0.55" />
+    <text x="${marginX + 12 * scale}" y="${marginY - 12 * scale}" fill="${c.accent}" font-family="'Inter', sans-serif" font-size="${Math.round(16 * scale)}" letter-spacing="0.08em" opacity="0.85">ICON-SAFE ZONE (18% OUTER MARGIN CLEAR)</text>
+  </g>`
+        : '';
+
+      const stampX = w - Math.round(64 * scale);
+      const stampY = h - Math.round(52 * scale);
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+  <defs>${bgDef}${grainSvg}
+  </defs>
+  <!-- Background -->
+  <rect width="${w}" height="${h}" fill="${bgFill}" />
+  ${grainRect}
+  <!-- Subtle Center Editorial Rule -->
+  <line x1="${ruleX1}" y1="${ruleLineY}" x2="${ruleX2}" y2="${ruleLineY}" stroke="${c.rule || '#2D5660'}" stroke-width="${Math.max(1, Math.round(1.5 * scale))}" />
+  <circle cx="${isLeft ? ruleX1 : w / 2}" cy="${ruleLineY}" r="${Math.round(3.5 * scale)}" fill="${c.accent}" />
+
+  <!-- Eyebrow -->
+  <text x="${anchorX}" y="${eyebrowY}" text-anchor="${textAnchor}" fill="${c.eyebrow || c.text}" opacity="0.78" font-family="${eyebrowFont}" font-size="${eyebrowSize}" font-weight="500" letter-spacing="${Math.round(eyebrowSize * 0.24)}">
+    ${escapeXml(state.text.eyebrow)}
+  </text>
+
+  <!-- Headline -->
+  <text x="${anchorX}" y="${headlineY}" text-anchor="${textAnchor}" fill="${c.text}" font-family="${headlineFont}" font-size="${headlineSize}" font-weight="${headlineWeight}" letter-spacing="${Math.round(headlineSize * headlineTracking)}">
+    ${escapeXml(state.text.headline)}
+  </text>
+
+  <!-- Rule / Tagline -->
+  <text x="${anchorX}" y="${ruleTextY}" text-anchor="${textAnchor}" fill="${c.accent}" font-family="${bodyFont}" font-size="${ruleTextSize}" font-weight="400" letter-spacing="${Math.round(ruleTextSize * 0.04)}">
+    — ${escapeXml(state.text.rule)} —
+  </text>
+
+  <!-- Subcopy -->
+  <text x="${anchorX}" y="${subcopyStartY}" text-anchor="${textAnchor}" fill="${c.text}" opacity="0.82" font-family="${bodyFont}" font-size="${subcopySize}" font-weight="300">
+    ${subcopySvg}
+  </text>
+
+  <!-- Corner Stamp -->
+  <text x="${stampX}" y="${stampY}" text-anchor="end" fill="${c.stamp || c.text}" opacity="0.58" font-family="${stampFont}" font-size="${stampSize}" letter-spacing="${Math.round(stampSize * 0.14)}">
+    ${escapeXml(state.text.stamp)}
+  </text>${safeZoneSvg}
+</svg>`;
+    }
+
+    // =========================================================================
+    // RENDER & UI SYNC
+    // =========================================================================
+    function renderPreview() {
+      const container = document.getElementById('svgContainer');
+      const wrapper = document.getElementById('previewWrapper');
+      const { width: w, height: h } = state.aspect;
+
+      // Compute responsive fit inside preview stage while preserving exact aspect ratio
+      const rect = wrapper.getBoundingClientRect();
+      const availW = Math.max(200, rect.width);
+      const availH = Math.max(160, rect.height);
+      const aspect = w / h;
+
+      let drawW = availW;
+      let drawH = drawW / aspect;
+      if (drawH > availH) {
+        drawH = availH;
+        drawW = drawH * aspect;
+      }
+
+      container.style.width = `${Math.floor(drawW)}px`;
+      container.style.height = `${Math.floor(drawH)}px`;
+      container.innerHTML = generateWallpaperSVG({ includeSafeZone: state.showSafeZone });
+
+      const svgEl = container.querySelector('svg');
+      if (svgEl) {
+        svgEl.style.width = '100%';
+        svgEl.style.height = '100%';
+        svgEl.style.display = 'block';
+      }
+
+      document.getElementById('resolutionBadge').textContent = `${w} × ${h}`;
+    }
+
+    function renderPaletteList() {
+      const list = document.getElementById('presetList');
+      list.innerHTML = PALETTES.map((p) => {
+        const active = p.id === state.paletteId;
+        return `
+          <button data-palette="${p.id}" class="palette-card w-full p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 ${
+            active
+              ? 'border-studio-text/40 bg-studio-hover'
+              : 'border-studio-border bg-studio-bg hover:bg-studio-hover'
+          }">
+            <div class="w-10 h-10 rounded-lg shrink-0 border border-white/10 overflow-hidden flex flex-col">
+              <div class="flex-1" style="background: radial-gradient(circle, ${p.centerGlow} 0%, ${p.base} 65%, ${p.edge} 100%);"></div>
+              <div class="h-2 flex">
+                <div class="flex-1" style="background:${p.text}"></div>
+                <div class="w-1/3" style="background:${p.accent}"></div>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-medium text-studio-text truncate">${p.name}</div>
+              <div class="text-[10px] font-mono text-studio-muted mt-0.5">${p.base} · ${p.accent}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.palette-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = PALETTES.find((p) => p.id === btn.dataset.palette);
+          if (!found) return;
+          state.paletteId = found.id;
+          state.colors = { ...found };
+          document.getElementById('paletteRationale').textContent = found.rationale;
+          renderPaletteList();
+          renderColorPickers();
+          renderPreview();
+        });
+      });
+    }
+
+    function renderColorPickers() {
+      const container = document.getElementById('colorPickers');
+      container.innerHTML = COLOR_FIELDS.map(
+        (f) => `
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs text-studio-muted">${f.label}</span>
+          <div class="flex items-center gap-2">
+            <input type="text" data-hex-text="${f.key}" value="${state.colors[f.key]}" maxlength="7"
+              class="w-20 px-2 py-1 rounded-md bg-studio-bg border border-studio-border text-[11px] font-mono text-studio-text uppercase focus:outline-none focus:border-studio-muted" />
+            <input type="color" data-hex-picker="${f.key}" value="${state.colors[f.key]}"
+              class="w-7 h-7 rounded-md shrink-0" />
+          </div>
+        </div>
+      `
+      ).join('');
+
+      container.querySelectorAll('[data-hex-picker]').forEach((picker) => {
+        picker.addEventListener('input', (e) => {
+          const key = e.target.dataset.hexPicker;
+          state.colors[key] = e.target.value.toUpperCase();
+          state.paletteId = 'custom';
+          const textInput = container.querySelector(`[data-hex-text="${key}"]`);
+          if (textInput) textInput.value = state.colors[key];
+          renderPreview();
+        });
+      });
+
+      container.querySelectorAll('[data-hex-text]').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const key = e.target.dataset.hexText;
+          let val = e.target.value.trim();
+          if (!val.startsWith('#')) val = '#' + val;
+          if (isValidHex(val)) {
+            state.colors[key] = val.toUpperCase();
+            state.paletteId = 'custom';
+            const picker = container.querySelector(`[data-hex-picker="${key}"]`);
+            if (picker) picker.value = state.colors[key];
+            renderPreview();
+          }
+        });
+      });
+    }
+
+    function renderAspectList() {
+      const list = document.getElementById('aspectList');
+      list.innerHTML = ASPECT_PRESETS.map((a) => {
+        const active = a.id === state.aspect.id;
+        return `
+          <button data-aspect="${a.id}" class="aspect-btn w-full px-3 py-2.5 rounded-xl border text-left flex items-center justify-between transition-all ${
+            active
+              ? 'border-studio-text/40 bg-studio-hover'
+              : 'border-studio-border bg-studio-bg hover:bg-studio-hover'
+          }">
+            <div>
+              <div class="text-xs font-medium text-studio-text">${a.name}</div>
+              <div class="text-[10px] font-mono text-studio-muted mt-0.5">${a.width} × ${a.height}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-studio-panel border border-studio-border text-[10px] font-mono text-studio-muted">${a.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.aspect-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = ASPECT_PRESETS.find((a) => a.id === btn.dataset.aspect);
+          if (!found) return;
+          state.aspect = found;
+          renderAspectList();
+          renderPreview();
+        });
+      });
+    }
+
+    // =========================================================================
+    // EXPORT FUNCTIONS (SVG, PNG, JPEG, CSS)
+    // =========================================================================
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSVG() {
+      const svgString = generateWallpaperSVG({ includeSafeZone: false });
+      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const fname = `cuecard-${state.aspect.width}x${state.aspect.height}.svg`;
+      downloadBlob(blob, fname);
+      showToast(`Exported ${fname}`);
+    }
+
+    function exportRaster(format = 'png') {
+      const { width: w, height: h } = state.aspect;
+      const svgString = generateWallpaperSVG({ includeSafeZone: false });
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+
+        const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+        const quality = format === 'jpeg' ? 0.95 : 1.0;
+        const ext = format === 'jpeg' ? 'jpg' : 'png';
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) return;
+            const fname = `cuecard-${w}x${h}.${ext}`;
+            downloadBlob(blob, fname);
+            showToast(`Exported ${fname}`);
+          },
+          mime,
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Export failed — please try SVG.');
+      };
+      img.src = url;
+    }
+
+    function copyCssGradient() {
+      const c = state.colors;
+      let css = `background-color: ${c.base};`;
+      if (state.gradientMode === 'radial') {
+        css = `background: radial-gradient(circle at 50% 48%, ${c.centerGlow} 0%, ${c.base} 52%, ${c.edge} 100%);`;
+      } else if (state.gradientMode === 'linear') {
+        css = `background: linear-gradient(135deg, ${c.centerGlow} 0%, ${c.base} 55%, ${c.edge} 100%);`;
+      }
+
+      const ta = document.createElement('textarea');
+      ta.value = css;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('CSS gradient copied!');
+      } catch (e) {
+        showToast('Could not copy CSS');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS & INIT
+    // =========================================================================
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('border-studio-text', 'text-studio-text');
+            b.classList.add('border-transparent', 'text-studio-muted');
+          });
+          btn.classList.add('border-studio-text', 'text-studio-text');
+          btn.classList.remove('border-transparent', 'text-studio-muted');
+
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        });
+      });
+
+      // Gradient Mode
+      document.querySelectorAll('.grad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.gradientMode = btn.dataset.gradient;
+          document.querySelectorAll('.grad-btn').forEach((b) => {
+            b.classList.remove('bg-studio-hover', 'text-studio-text');
+            b.classList.add('text-studio-muted');
+          });
+          btn.classList.add('bg-studio-hover', 'text-studio-text');
+          btn.classList.remove('text-studio-muted');
+          renderPreview();
+        });
+      });
+
+      // Font Style
+      document.querySelectorAll('.font-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fontStyle = btn.dataset.font;
+          document.querySelectorAll('.font-btn').forEach((b) => {
+            b.classList.remove('border-studio-text/40', 'bg-studio-hover');
+            b.classList.add('border-studio-border', 'bg-studio-bg');
+          });
+          btn.classList.add('border-studio-text/40', 'bg-studio-hover');
+          btn.classList.remove('border-studio-border', 'bg-studio-bg');
+          renderPreview();
+        });
+      });
+
+      // Alignment
+      document.querySelectorAll('.align-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.align = btn.dataset.align;
+          document.querySelectorAll('.align-btn').forEach((b) => {
+            b.classList.remove('bg-studio-hover', 'text-studio-text');
+            b.classList.add('text-studio-muted');
+          });
+          btn.classList.add('bg-studio-hover', 'text-studio-text');
+          btn.classList.remove('text-studio-muted');
+          renderPreview();
+        });
+      });
+
+      // Text Inputs
+      const mapInputs = [
+        ['inputEyebrow', 'eyebrow'],
+        ['inputHeadline', 'headline'],
+        ['inputRule', 'rule'],
+        ['inputSubcopy', 'subcopy'],
+        ['inputStamp', 'stamp'],
+      ];
+      mapInputs.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.value = state.text[key];
+        el.addEventListener('input', (e) => {
+          state.text[key] = e.target.value;
+          renderPreview();
+        });
+      });
+
+      // Film Grain Slider
+      const grainRange = document.getElementById('grainRange');
+      const grainValue = document.getElementById('grainValue');
+      const toggleGrainBtn = document.getElementById('toggleGrain');
+
+      function syncGrainUI() {
+        grainRange.value = state.grainOpacity;
+        grainValue.textContent = `${state.grainOpacity}%`;
+        if (state.grainOpacity > 0) {
+          toggleGrainBtn.classList.add('border-studio-text/30', 'bg-studio-hover', 'text-studio-text');
+          toggleGrainBtn.classList.remove('border-studio-border', 'bg-studio-bg', 'text-studio-muted');
+        } else {
+          toggleGrainBtn.classList.remove('border-studio-text/30', 'bg-studio-hover', 'text-studio-text');
+          toggleGrainBtn.classList.add('border-studio-border', 'bg-studio-bg', 'text-studio-muted');
+        }
+      }
+
+      grainRange.addEventListener('input', (e) => {
+        state.grainOpacity = parseFloat(e.target.value);
+        if (state.grainOpacity > 0) state.lastNonZeroGrain = state.grainOpacity;
+        syncGrainUI();
+        renderPreview();
+      });
+
+      toggleGrainBtn.addEventListener('click', () => {
+        state.grainOpacity = state.grainOpacity > 0 ? 0 : state.lastNonZeroGrain || 1.5;
+        syncGrainUI();
+        renderPreview();
+      });
+
+      // Safe Zone Toggle
+      const safeBtn = document.getElementById('toggleSafeZone');
+      safeBtn.addEventListener('click', () => {
+        state.showSafeZone = !state.showSafeZone;
+        if (state.showSafeZone) {
+          safeBtn.classList.add('border-studio-text/30', 'bg-studio-hover', 'text-studio-text');
+          safeBtn.classList.remove('border-studio-border', 'bg-studio-bg', 'text-studio-muted');
+        } else {
+          safeBtn.classList.remove('border-studio-text/30', 'bg-studio-hover', 'text-studio-text');
+          safeBtn.classList.add('border-studio-border', 'bg-studio-bg', 'text-studio-muted');
+        }
+        renderPreview();
+      });
+
+      // Export Buttons
+      document.getElementById('downloadPngBtn').addEventListener('click', () => exportRaster('png'));
+      document.getElementById('downloadJpgBtn').addEventListener('click', () => exportRaster('jpeg'));
+      document.getElementById('downloadSvgBtn').addEventListener('click', exportSVG);
+      document.getElementById('copyCssBtn').addEventListener('click', copyCssGradient);
+
+      // Re-fit preview on resize
+      window.addEventListener('resize', renderPreview);
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPaletteList();
+      renderColorPickers();
+      renderAspectList();
+      bindEvents();
+      renderPreview();
+    });
+  </script>
+</body>
+</html>
